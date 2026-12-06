@@ -26,6 +26,26 @@ commands. Verify version-sensitive advice against authoritative documentation.
 - Check schema and API consumers together. Do not change persisted formats,
   schemas, or dependency versions as a side effect of restructuring code.
 
+## Web & UI design-system consistency (HTML/CSS, React, or native UI)
+
+Apply whenever user-facing screens, stylesheets, or shared UI primitives are in scope:
+
+- **Control & selector completeness:** Cross-check every form element rendered in
+  HTML/templates/JSX (`input[type="text"]`, `search`, `number`, `email`, `select`,
+  `textarea`, action buttons) against the stylesheet or theme tokens. Flag any
+  input type or control variant that falls back to unstyled browser/platform
+  defaults next to styled siblings.
+- **Shared sizing & baseline tokens:** Verify that sibling controls in the same
+  toolbar, filter bar, or form row share a single height/padding/baseline token
+  (e.g., `--control-height`), focus-visible ring, and `:disabled` treatment.
+- **Primitive & `DESIGN.md` conformance:** Check for duplicated layout containers
+  or ad-hoc inline `style="..."` overrides across sibling tabs/views that diverge
+  from the repository's `DESIGN.md` or shared component primitives (cards, empty
+  states, status badges, buttons).
+- **Accessible labels & regression guards:** Verify every input has an explicit
+  `<label for="...">` or accessible name, and add a lightweight test when a
+  confirmed UI-consistency gap is fixed so unstyled controls cannot regress.
+
 ## React websites
 
 - Before extracting components or hooks, identify who owns state and effects.
