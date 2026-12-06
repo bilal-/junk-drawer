@@ -104,8 +104,8 @@
     },
     {
       "name": "unslop",
-      "description": "Makes a draft read like a person wrote it: strips chat residue, checks facts and story, cuts the patterns that mark text as machine-written, keeps the writer's voice.",
-      "version": "1.0.0",
+      "description": "Makes a draft read like a clear, thoughtful person wrote it: strips AI tells (dashes, negative parallelisms, trailing -ing clauses, bold-lead bullet templates, chat residue), swaps corporate fog for plain words, checks readability and rhythm with a built-in linter, and keeps the writer's voice.",
+      "version": "1.1.0",
       "author": {
         "name": "Bilal",
         "url": "https://github.com/bilal-"
@@ -116,7 +116,8 @@
         "writing",
         "editing",
         "style",
-        "prose"
+        "prose",
+        "plain-language"
       ],
       "source": "./",
       "strict": false,

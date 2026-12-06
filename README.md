@@ -17,7 +17,7 @@ harnesses. Install one, or the whole drawer.
 | [`docsmith`](skills/docsmith/SKILL.md) | Reviews or builds decks, spreadsheets, documents, Markdown, and wiki pages: structure, layout, accessibility, editability, formulas, and charts. Follows your DESIGN.md, brand, or template. Fixes the small things, flags the big ones. |
 | [`night-shift`](skills/night-shift/SKILL.md) | Continuously improves or audits any repository's architecture, design system, and code quality without changing behaviour. Pairs zero-dependency git/code X-ray, self-cleaning state, and diff-integrity scripts with area-by-lens discovery, deep-module refactoring, AI-debt cleanup, and independent review. |
 | [`project-backup`](skills/project-backup/SKILL.md) | Backs up what Git cannot give back: signing keys, credentials, private config, and local data. Builds a dated, owner-only folder with restore notes and checksums, to keep wherever you like or carry to a new laptop. |
-| [`unslop`](skills/unslop/SKILL.md) | Makes a draft read like a person wrote it: strips chat residue, checks facts and story, cuts the patterns that mark text as machine-written, keeps the writer's voice. |
+| [`unslop`](skills/unslop/SKILL.md) | Makes a draft read like a clear, thoughtful person wrote it: strips AI tells (dashes, negative parallelisms, trailing -ing clauses, bold-lead bullet templates, chat residue), swaps corporate fog for plain words, checks readability and rhythm with a built-in linter, and keeps the writer's voice. |
 <!-- /skills -->
 
 ## Install

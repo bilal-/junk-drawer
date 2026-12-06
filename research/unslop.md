@@ -472,3 +472,38 @@ This judges `skills/unslop/SKILL.md` as it stood before commit `2ec3404`, which 
 - Dialect and non-native English as voice to protect, not "errors" to fix.
 - A "do not" list: synonym swaps, typos, forced informality, trading one tic
   for another, deleting every instance, editing to beat a detector.
+
+## 10. v1.1 Upgrade: Mechanical Linting, Plain Words, and Exemplars (2026)
+
+### Why v1.0.0 underperformed
+- Relying on an LLM to self-check 173 lines of abstract prohibitions in a
+  single 8-pass sweep (while also instructing "change as little as possible")
+  left em-dashes, negative parallelisms, `-ing` tails, and Latinate vocabulary
+  intact.
+- `SKILL.md` had zero before/after rewrite examples, only 3 plain-word pairs,
+  no deterministic verifier, and an over-broad hyphen ban that produced
+  unnatural open compounds (`"how to guides"`, `"second language writer's"`).
+
+### Additional evidence & design changes
+- **Plain-language standards (strong):** ISO 24495-1:2023 (Relevant, Findable,
+  Understandable, Usable), PlainLanguage.gov (15–20 word average sentence
+  length, active voice), Orwell (*Politics and the English Language*, including
+  Rule 6 escape hatch), Zinsser (*On Writing Well*), and Williams (*Style:
+  Lessons in Clarity and Grace* — actors as subjects, unpacking zombie nouns).
+- **Stylometry & multi-pass refinement (strong):** Kobak et al. (*Science
+  Advances* 2025, `arXiv:2406.07016`, >15M abstracts), Liang et al. (*Nature
+  Human Behaviour* 2025, `arXiv:2404.01268`), Chakrabarty et al. (CHI 2025 LAMP
+  corpus `arXiv:2409.14509`; *"Measuring AI 'Slop' in Text"* `arXiv:2509.19163`),
+  and Madaan et al. (*Self-Refine*, `arXiv:2303.17651`).
+- **Concrete changes in v1.1.0:**
+  - Added `scripts/slop_check.py` (tested in `tools/test-unslop.py`) to
+    mechanically flag dashes, chat residue, negative parallelisms, `-ing`
+    tails, bold-lead bullet streaks, abstract tricolons, filler openers,
+    Latinate/slop words, nominalization density, Flesch-Kincaid grade, long
+    sentences (>35w), and rhythm/burstiness (with a `<9w` anti-staccato guard).
+  - Added `references/plain-words.md` (~50 swaps + Williams zombie-noun guide)
+    and `references/examples.md` (4 before/after exemplars across technical,
+    executive, essay, and light-touch human British drafts).
+  - Replaced the 8-pass monolith with a crisp 3-step workflow (Strip &
+    Structure → Plain Words & Human Rhythm → Lint & Polish Once) and allowed
+    normal hyphenated compounds (`read-only`, `well-known`, `how-to`).
