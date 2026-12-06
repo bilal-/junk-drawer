@@ -39,12 +39,14 @@
     },
     {
       "name": "night-shift",
-      "version": "1.5.1",
-      "summary": "Maintains repository architecture or reviews a supplied target through scope-wide discovery rounds. Nested coordinators delegate bounded tasks, reconcile coverage, and synthesize findings across business logic, UI boundaries, shared rules, defects, tooling, and hot paths. Carries evidence and unfinished work between runs.",
+      "version": "2.0.0",
+      "summary": "Continuously improves or audits any repository's architecture, design system, and code quality without changing behaviour. Pairs zero-dependency git/code X-ray, self-cleaning state, and diff-integrity scripts with area-by-lens discovery, deep-module refactoring, AI-debt cleanup, and independent review.",
       "category": "Developer Tools",
       "keywords": [
         "code-review",
         "refactoring",
+        "architecture",
+        "design-system",
         "testing",
         "automation"
       ]

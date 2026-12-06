@@ -151,3 +151,23 @@ Apply both sets of checks when Astro renders on Workers.
 - Do not advance compatibility dates, replace adapters, deploy, or alter
   remote resources as incidental refactoring. Follow repository account and
   environment routing for any separately authorized remote operation.
+
+## Vue, Svelte, and Angular web apps
+
+- Preserve reactivity semantics: Vue `ref`/`reactive`/computed tracking (avoid
+  destructuring reactive objects without `toRefs`), Svelte runes/reactive
+  declarations and store subscriptions, and Angular DI tokens, change-detection
+  strategy (`OnPush`), RxJS subscription teardown, and template bindings.
+- Check SSR/hydration boundaries (Nuxt, SvelteKit, Angular SSR) so browser-only
+  APIs do not leak into server execution. Run the project's template/type check
+  (`vue-tsc`, `svelte-check`, `ng build`) alongside unit and UI tests.
+
+## Flutter and Dart apps
+
+- Preserve widget keys, `State` lifetimes, `BuildContext` mounted checks across
+  `async` gaps, `InheritedWidget`/Provider/Riverpod/Bloc dependency scoping, and
+  `const` widget identity. Do not perform I/O, decoding, or heavy computation
+  inside `build()`.
+- Never hand-edit `*.g.dart` or `*.freezed.dart` generated files; edit the
+  owning source and run `build_runner` if configured. Validate with
+  `dart analyze` and `flutter test` (plus golden tests when UI changes).
