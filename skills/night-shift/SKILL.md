@@ -161,6 +161,12 @@ many details:
   representations that make a concrete operation hard to reason about.
 - Confirmed dead code, misleading names or documentation, and tests that cannot
   detect the failures they claim to cover.
+- UI and design-system drift across screens (when UI is in scope): unstyled or
+  mismatched form controls (e.g., CSS rules covering `input[type="search"]` and
+  `select` while leaving `input[type="text"]` at browser defaults), conflicting
+  control heights/baselines in the same toolbar, duplicated layout/card/empty-state
+  primitives, ad-hoc inline `style="..."` overrides drifting from `DESIGN.md` or
+  shared CSS/theme tokens, and missing automated UI-consistency checks.
 
 A smell is a search lead, not a verdict. Give concrete locations and explain
 what is difficult today: which callers repeat a sequence, which copies must

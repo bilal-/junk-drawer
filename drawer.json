@@ -39,7 +39,7 @@
     },
     {
       "name": "night-shift",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "summary": "Maintains repository architecture or reviews a supplied target through scope-wide discovery rounds. Nested coordinators delegate bounded tasks, reconcile coverage, and synthesize findings across business logic, UI boundaries, shared rules, defects, tooling, and hot paths. Carries evidence and unfinished work between runs.",
       "category": "Developer Tools",
       "keywords": [
