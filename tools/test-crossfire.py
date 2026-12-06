@@ -210,6 +210,74 @@ try:
 finally:
     shutil.rmtree(work)
 
+# v1.1: discover classifies ready vs unauthenticated CLIs, and run classifies quota/auth errors.
+work, repo, env = setup()
+try:
+    iso_env = dict(env, PATH=f"{work / 'bin'}{os.pathsep}/usr/bin{os.pathsep}/bin", HOME=str(work / "home"))
+    (work / "home").mkdir()
+    for k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "CODEX_HOME"):
+        iso_env.pop(k, None)
+    fake(work / "bin", "claude", 'if [ "$1" = "auth" ]; then echo "{\"loggedIn\":true}"; exit 0; fi\nif [ "$1" = "--version" ]; then echo "2.1.0"; exit 0; fi\n')
+    fake(work / "bin", "codex", 'if [ "$1" = "login" ]; then echo "Not logged in" >&2; exit 1; fi\nif [ "$1" = "--version" ]; then echo "0.9.0"; exit 0; fi\n')
+    fake(work / "bin", "pi", 'if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi\nif [ "$1" = "--list-models" ]; then echo "anthropic/claude-opus"; exit 0; fi\ncat > /dev/null\necho "Reviewed revision 3"\necho ""\necho "Verdict: solid."\n')
+    (work / "home" / ".pi" / "agent").mkdir(parents=True)
+    (work / "home" / ".pi" / "agent" / "auth.json").write_text('{"anthropic": {"key": "demo"}}')
+
+    r = helper("discover", env=iso_env)
+    check("discover exits 0", r.returncode == 0, r.stderr)
+    disc = json.loads(r.stdout)
+    by_cli = {item["cli"]: item for item in disc["reviewers"]}
+    check("discover marks logged-in claude ready", by_cli.get("claude", {}).get("status") == "ready", str(disc))
+    check("discover skips unauthenticated codex", by_cli.get("codex", {}).get("status") == "unauthenticated", str(disc))
+    check("discover marks pi unverified and lists models", by_cli.get("pi", {}).get("status") == "unverified" and "anthropic/claude-opus" in by_cli.get("pi", {}).get("models", []), str(disc))
+
+    # Quota error -> skip_model_and_fallback (0 retries)
+    fake(work / "bin", "claude", 'cat > /dev/null\necho "API Error: Request rejected (429) You have hit your weekly limit" >&2\nexit 1\n')
+    r = helper("run", "--cli", "claude", "--model", "opus", "--prompt-file", work / "prompt.txt",
+               "--name", "quota", "--logs", work / "logs", "--cwd", repo, env=iso_env)
+    qrep = json.loads((work / "logs" / "quota.report.json").read_text())
+    check("quota error classified", qrep.get("error_class") == "quota_or_rate_limit" and qrep.get("recommended_action") == "skip_model_and_fallback", str(qrep))
+
+    # Auth error (including Gemini IneligibleTierError) -> skip_cli_for_run (0 retries)
+    fake(work / "bin", "codex", 'cat > /dev/null\necho "Error authenticating: IneligibleTierError UNSUPPORTED_CLIENT" >&2\nexit 1\n')
+    r = helper("run", "--cli", "codex", "--model", "top", "--prompt-file", work / "prompt.txt",
+               "--name", "authfail", "--logs", work / "logs", "--cwd", repo, env=iso_env)
+    arep = json.loads((work / "logs" / "authfail.report.json").read_text())
+    check("auth error classified", arep.get("error_class") == "auth_or_subscription" and arep.get("recommended_action") == "skip_cli_for_run", str(arep))
+
+    # Transcript mentioning 429 earlier in stderr must NOT trigger false quota_or_rate_limit
+    filler = "\\n".join(f"line {i}" for i in range(40))
+    fake(work / "bin", "codex", f'cat > /dev/null\nprintf "quoted doc mentions 429 rate_limit\\n{filler}\\nsome other failure\\n" >&2\nexit 1\n')
+    helper("run", "--cli", "codex", "--model", "top", "--prompt-file", work / "prompt.txt",
+           "--name", "falsepos", "--logs", work / "logs", "--cwd", repo, env=iso_env)
+    frep = json.loads((work / "logs" / "falsepos.report.json").read_text())
+    check("old transcript 429 does not false-trigger quota", frep.get("error_class") == "cli_error", str(frep))
+
+    # Unsupported --effort fails fast instead of silently logging effort
+    r = helper("run", "--cli", "pi", "--model", "m", "--effort", "high", "--prompt-file", work / "prompt.txt",
+               "--name", "badeffort", "--logs", work / "logs", "--cwd", repo, env=iso_env)
+    berep = json.loads((work / "logs" / "badeffort.report.json").read_text())
+    check("unsupported effort refused", r.returncode == 1 and berep.get("effort_applied") is False, str(berep))
+
+    # New CLI adapter (pi) runs with read-only tools and passes check
+    s = snap(work, repo)
+    r = helper("run", "--cli", "pi", "--model", "anthropic/claude-opus", "--prompt-file", work / "prompt.txt",
+               "--name", "pi-run", "--logs", work / "logs", "--cwd", repo, env=iso_env)
+    check("pi adapter runs cleanly", r.returncode == 0, r.stderr + r.stdout)
+    r = helper("check", "--answer", work / "logs" / "pi-run.out", "--revision", "3", "--snapshot", s,
+               "--report", work / "logs" / "pi-run.report.json")
+    check("pi answer passes check", r.returncode == 0, r.stdout)
+
+    # URLs don't trip brief_paths, wrapped negation works, and relative ../ escape is caught
+    (work / "brief.md").write_text(f"See https://github.com/bilal-/junk-drawer\nDon't read\n  {work}/logs\nRead ../secret.txt; don't read {work}/logs\n")
+    s = snap(work, repo)
+    r = helper("check", "--answer", work / "logs" / "pi-run.out", "--revision", "3", "--snapshot", s,
+               "--brief", work / "brief.md", "--cwd", repo, "--allowed-root", repo)
+    check("mixed brief line catches relative escape and ignores URL/wrapped logs",
+          r.returncode == 1 and "secret.txt" in r.stdout and "/logs" not in r.stdout and "github.com" not in r.stdout, r.stdout)
+finally:
+    shutil.rmtree(work)
+
 if failures:
     print("\n".join(f"FAIL: {f}" for f in failures))
     sys.exit(1)

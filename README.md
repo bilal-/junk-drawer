@@ -13,7 +13,7 @@ harnesses. Install one, or the whole drawer.
 <!-- skills: written by tools/build.py from drawer.json -->
 | Skill | What it does |
 | --- | --- |
-| [`crossfire`](skills/crossfire/SKILL.md) | Turns an idea or draft into a design and plan that holds up: finds the agent CLIs you have (Claude Code, Codex, Gemini CLI, Antigravity, Qwen, OpenCode, Pi), runs adversarial reviews from different models in turn, revises after each, and hands you the decisions that are yours. |
+| [`crossfire`](skills/crossfire/SKILL.md) | Turns an idea, RFC, or draft into a design and plan that holds up: auto-discovers installed AI CLIs and local auth across 12 tools, skips unauthenticated or out-of-token models via a fallback ladder, runs traditional and adversarial reviews across diverse model families, and hands you a coverage table and owner decisions. |
 | [`docsmith`](skills/docsmith/SKILL.md) | Reviews or builds decks, spreadsheets, documents, Markdown, and wiki pages: structure, layout, accessibility, editability, formulas, and charts. Follows your DESIGN.md, brand, or template. Fixes the small things, flags the big ones. |
 | [`night-shift`](skills/night-shift/SKILL.md) | Continuously improves or audits any repository's architecture, design system, and code quality without changing behaviour. Pairs zero-dependency git/code X-ray, self-cleaning state, and diff-integrity scripts with area-by-lens discovery, deep-module refactoring, AI-debt cleanup, and independent review. |
 | [`project-backup`](skills/project-backup/SKILL.md) | Backs up what Git cannot give back: signing keys, credentials, private config, and local data. Builds a dated, owner-only folder with restore notes and checksums, to keep wherever you like or carry to a new laptop. |

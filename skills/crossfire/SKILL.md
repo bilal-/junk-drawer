@@ -1,16 +1,17 @@
 ---
 name: "crossfire"
-description: "Turn a rough idea, feature request or draft into a design and delivery plan that holds up, by running it through adversarial reviews from several different AI models in turn. Detects which agent CLIs are installed (Claude Code, Codex, Gemini CLI, Antigravity, Qwen Code, OpenCode, Pi and others), proposes their top-tier models, asks which to use, checks they work, revises the design after every review, and repeats for a set number of rounds. Ends with a revised design, mockups when it has a UI, a review log and a short list of decisions only the owner can make. Use before building anything costly or hard to undo, or when the user asks for a design review, spec or RFC review, plan review, a second opinion from other models, or a design that is 'rock solid'."
+description: "Turn a rough idea, feature request, RFC, or draft into a design and delivery plan that holds up, by running it through traditional and adversarial reviews from several different AI models. Automatically discovers installed agent CLIs and models (Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Pi, Qwen, Copilot, Cursor, Amp, Goose, Aider), skips unauthenticated or out-of-token models automatically via a fallback ladder, revises between rounds, and hands back a hardened design, mockups when it has a UI, a coverage table, and owner decisions. Use before building anything costly or hard to undo, or when the user asks for a design review, spec or RFC review, plan review, a second opinion from other models, or a 'rock solid' design."
 ---
 
 # Crossfire
 
 Get a design right before anyone builds it. One author (you) writes and revises
-the design. Several independent reviewers, each a different model where possible,
-attack it one after another. You fold each review into a new revision before the
-next reviewer reads it. After the agreed number of rounds, the owner gets a design
-that every reviewer has attacked, a plain list of anything still unresolved, and the
-decisions that are theirs to make.
+the design. Several independent reviewers—each a different model family where
+possible—evaluate it in **balanced** (traditional + adversarial), **adversarial**,
+or **traditional** mode. After the agreed rounds, the owner gets a revised
+design, a plain **Review Coverage Table** (including any models skipped for
+missing auth or exhausted quota), anything still unresolved, and the decisions
+that are theirs to make.
 
 Different model families catch different classes of mistake. In practice the
 second and third reviewers still find blocking problems the first missed, and
@@ -23,13 +24,16 @@ reading, and is described as unapproved.
 
 ## 1. Set up the run, in one conversation
 
-First look, without running any reviewer: which agent CLIs are on `PATH`, their
-versions, which models each lists, each one's top tier and strongest reasoning
-setting, and whether it can be isolated (step 3 and references/reviewers.md). This
-reads local help and config only; no project material leaves the machine (listing
-models may still contact a vendor). Then ask the owner everything at once,
-recommending an answer for each. For a quick "second opinion", one reviewer and one
-round is a valid size.
+First run `python3 <skill_dir>/scripts/crossfire_review.py discover` (add
+`--extra-cli <name>` for any unlisted binary on `PATH`). It checks local auth
+and subscriptions without sending project data, lists available models where
+supported, and classifies every installed CLI as `ready` (verified isolated:
+Claude Code, Codex), `unverified` (authenticated, needs smoke-test),
+`pasted_only` (no write isolation), or `unauthenticated`. **Skip
+`unauthenticated` CLIs automatically**—list them briefly as skipped so the
+owner knows why, instead of proposing unusable CLIs. Then ask the owner
+everything at once, recommending an answer for each. For a quick "second
+opinion", one reviewer and one round is a valid size.
 
 - **Subject.** An existing draft, or a request to design something. For a request,
   you write the first draft (step 2). Review an existing document as it is; don't
@@ -52,27 +56,34 @@ round is a valid size.
   Logs and your own notes go in a sibling folder such as
   `~/.config/<project>/logs/<topic>-<date>/`, never inside a folder a reviewer can
   read: CLI logs can hold whole transcripts, including every file read.
-- **Reviewers.** A table of each CLI with its top-tier model, strongest reasoning
-  setting, isolation and read scope, and your proposed order.
-- **Rounds.** Default 2. One round = every chosen reviewer once, in order.
-- **What leaves the machine.** Every reviewer sends the material it reads to its
-  vendor. Agree what reviewers may read, and say what each can actually reach: an
-  isolated Claude reviewer reads only its folder and the folders you add; Codex's
-  read-only sandbox blocks writes but can read the whole disk, so the brief's
-  wording is the only limit on its reads. Say which reviewers can't be isolated at
-  all (hooks, MCP servers, web tools, instruction files); Antigravity keeps its
-  write, shell and web tools even with pasted material, held back only by headless
-  mode denying them.
-- **Time and quota.** Reviewers × rounds × 10–60 minutes, and roughly 100,000–200,000
-  tokens per top-tier review. A two-round, four-reviewer run took about two hours.
-  Agree a ceiling for the whole run (total time or reviews, counting smoke tests and
-  failed attempts) and a retry limit, by default one retry per reviewer per round.
-- **The helper script.** `scripts/crossfire_review.py` (Python, standard library)
-  snapshots the subject and evidence, runs Claude Code, Codex or Antigravity with
-  their isolation flags and a time limit, checks an answer and moves it in only when
-  it passes, and trims logs. Use it for those CLIs; run others by hand as
-  references/reviewers.md shows. Hand-typed commands broke four times in this
-  skill's own review run (research/crossfire.md).
+- **Reviewers & Fallback Ladder.** A table of `ready` CLIs with top-tier model,
+  reasoning setting, isolation, family, and a pre-agreed **fallback ladder**
+  (1st: within-family tier downgrade like Opus → Sonnet or Pro → Flash to
+  preserve family diversity; 2nd: next ready CLI/family) if a model hits quota
+  or auth failure mid-run.
+- **Mode.** `balanced` *(default)* combines traditional constructive review
+  (clarity, trade-offs, simpler alternatives, what is strong and worth keeping)
+  with adversarial stress-testing (concrete failure modes, edge cases, contract
+  and security holes). `adversarial` is pure red-team; `traditional` is pure
+  constructive peer/staff review.
+- **Topology & Rounds.** Default: `hybrid`, 2 rounds. In **`hybrid`**, Round 1
+  runs reviewers **in parallel, blind** (no anchoring or bandwagoning, wall
+  time = slowest reviewer) followed by one unified synthesis into Revision 2;
+  Round 2 verifies fixes and catches regressions on Revision 2. **`sequential`**
+  revises after every reviewer; **`parallel`** runs every round parallel-blind.
+- **What leaves the machine & time/quota.** Every reviewer sends the material it
+  reads to its vendor; state each CLI's real read scope (isolated Claude reads
+  only added folders; Codex read-only sandbox can read the disk; pasted-only
+  CLIs see only the packet). Agree a ceiling for total time/reviews and retry
+  limit (default 1 retry for transient errors only; 0 retries for auth/quota).
+- **The helper script.** `scripts/crossfire_review.py` (Python 3.9+ stdlib)
+  discovers 12 CLIs and local auth (`discover`), snapshots subject and evidence
+  (`snapshot`), runs supported CLIs (`claude`, `codex`, `agy`, `gemini`,
+  `opencode`, `pi`, `qwen`, `copilot`, `agent`) with isolation flags,
+  `SIGTERM`→`SIGKILL` timeout safety, and 3-tier error classification (`run`),
+  verifies and moves accepted answers (`check`), and trims logs (`trim`).
+  Hand-typed commands broke four times in this skill's own review run
+  (research/crossfire.md).
 - **Decisions mid-run.** If a decision that changes a contract comes up between
   reviews (step 6), should the run pause for the owner, or continue with your
   recommendation and flag it for a targeted review? Default: pause when the owner is
@@ -189,13 +200,21 @@ Template: [brief-template.md](references/brief-template.md). It must:
   its value;
 - tell reviewers that a finding the author rejected may be reopened only with new
   evidence or a flaw in the recorded reason;
-- ask for an adversarial review: assume the design is wrong, find what would ship
-  a defect if built exactly as written, check every claim against the evidence
-  with file:line, and label guesses as guesses;
+- match the agreed **mode**: in `balanced` *(default)*, evaluate both
+  **traditional** dimensions (clarity, trade-offs, simpler/stronger alternatives,
+  and what is strong and worth keeping) and **adversarial** dimensions (what
+  would ship a defect if built as written, contract/edge-case/security failures);
+  in `adversarial`, focus purely on red-teaming defects; in `traditional`, focus
+  on constructive peer/staff critique. Bind reviewers to concrete rubric lenses
+  (*Contracts & Edge Cases*, *Security & Failure Modes*, *Simplicity, Alternatives
+  & YAGNI*, *Operational & Migration Risk*) rather than theatrical personas,
+  checking every claim against evidence with `file:line` and labeling guesses;
 - fix the output shape: first line `Reviewed revision <N>` with the number read from
   the file, then a short coverage note (what it inspected, what it couldn't reach,
-  which claims it couldn't verify), then verdict, blocking issues (each with cause and a concrete fix),
-  important improvements, nice to have, questions for the owner, about 1,500 words.
+  which claims it couldn't verify), then verdict, strengths to keep (in `balanced`
+  or `traditional` mode), blocking issues (each with cause and a concrete fix),
+  important improvements/alternatives, nice to have, questions for the owner,
+  about 1,500 words.
 
 The per-reviewer prompt names the review files already folded in. It never states
 the revision number, so a reviewer that read a stale file can't echo the right one.
@@ -203,13 +222,15 @@ the revision number, so a reviewer that read a stale file can't echo the right o
 When the owner adds scope mid-run, add it to the design and the brief before the
 next review, so later reviewers cover it.
 
-## 5. Run the reviews, one at a time
+## 5. Run the reviews
 
-Reviews run **in sequence** by default: each reviewer sees the revision that already
-includes every earlier review, so later reviews go deeper instead of repeating. This
-costs wall time. If the owner prefers speed, run one round's reviewers in parallel
-against the same revision and fold them in together, as one revision per round;
-expect overlapping findings.
+Reviews follow the agreed topology: in **`hybrid`** *(default)*, Round 1 runs
+reviewers **in parallel, blind** against Revision 1 (preventing anchoring and
+cutting wall time to the slowest reviewer) and folds them together into
+Revision 2; Round 2 verifies fixes and catches regressions on Revision 2. In
+**`sequential`** mode, reviewers run one at a time and each sees the revision
+that folds in earlier reviews; in **`parallel`** mode, every round runs
+parallel-blind.
 
 For each reviewer:
 
@@ -252,12 +273,19 @@ For each reviewer:
    run's log is still whole when you diagnose it.
 4. **Coverage.** Read its coverage note. A review that couldn't reach part of the
    evidence still counts, but can't vouch for that part; list it as unreviewed.
-5. **Otherwise** read its log, fix the cause, and retry against the same revision,
-   within the agreed retry limit and run ceiling. A review stopped by the time limit
-   is its own cause: narrow the brief (and record what was left out) or raise the
-   limit, don't just rerun it. When the retries run out, record the reviewer as
-   unavailable for that round and continue; offer the owner a replacement or accept
-   partial coverage. Don't skip a reviewer quietly.
+5. **Otherwise** check `error_class` and `recommended_action` in `.report.json`:
+   - `auth_or_subscription` (`skip_cli_for_run`): **0 retries**. Skip that CLI for
+     the entire run, log the reason, and promote the next step on the fallback ladder.
+   - `quota_or_rate_limit` (`skip_model_and_fallback`): **0 retries**. Skip that
+     model for the entire run, log the reason, and promote the next step on the
+     fallback ladder (within-family tier downgrade first, then next ready CLI).
+   - `transient_or_timeout` (`retry_once`): retry once (for timeouts, narrow the
+     brief or raise the limit first). If it fails again, promote the fallback.
+   - Enforce **quorum**: `FULL` (≥2 distinct model families, at least one
+     disjoint from the author's family; the author's own sub-agent never counts
+     as an independent reviewer), `DEGRADED` (1 non-author family—continue with
+     an explicit warning), or `BELOW QUORUM` (0 independent reviewers—stop and
+     report rather than self-reviewing). Never skip a reviewer quietly.
 
 Track each review in `log.md` through three states: **received** (answer saved),
 **accepted** (passed the checks above, with the revision it reviewed) and **folded**
@@ -326,8 +354,11 @@ Give the owner, briefly:
 - what the rounds changed most (the few findings that would have shipped defects);
 - any blocking issues still open, fixes no reviewer has checked yet, and blockers
   you rejected, with your reasons;
-- the reviewers used: CLI, resolved model ID, settings, isolation, duration and
-  tokens where the CLI reports them, so the next run can be planned;
+- a **Review Coverage Table**: requested vs. executed roster (CLI, resolved
+  model ID, family, mode/lens, isolation, duration, tokens), any skipped or
+  substituted models with their exact reason (`unauthenticated`,
+  `quota_exhausted`, `timeout`), distinct family count, and quorum status
+  (`FULL` / `DEGRADED`);
 - the decisions, split into those with no recommendation (they must think) and
   those with one ("reply 'accept the rest' if these are fine"). If the owner picks an
   option no reviewer examined and it changes a contract, offer one targeted review

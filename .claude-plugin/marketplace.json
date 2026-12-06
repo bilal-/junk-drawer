@@ -9,8 +9,8 @@
   "plugins": [
     {
       "name": "crossfire",
-      "description": "Turns an idea or draft into a design and plan that holds up: finds the agent CLIs you have (Claude Code, Codex, Gemini CLI, Antigravity, Qwen, OpenCode, Pi), runs adversarial reviews from different models in turn, revises after each, and hands you the decisions that are yours.",
-      "version": "1.0.0",
+      "description": "Turns an idea, RFC, or draft into a design and plan that holds up: auto-discovers installed AI CLIs and local auth across 12 tools, skips unauthenticated or out-of-token models via a fallback ladder, runs traditional and adversarial reviews across diverse model families, and hands you a coverage table and owner decisions.",
+      "version": "1.1.0",
       "author": {
         "name": "Bilal",
         "url": "https://github.com/bilal-"

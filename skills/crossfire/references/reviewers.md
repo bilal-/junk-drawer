@@ -199,6 +199,22 @@ listed today, `$EFFORT` its strongest single-task reasoning setting.
   (check the tool names in `pi --help`), or `--no-tools` with the material in the
   prompt.
 
+### GitHub Copilot CLI (`copilot`), Cursor CLI (`agent`), Aider (`aider`), Amp (`amp`), Goose (`goose`)
+
+All 5 are discovered by `scripts/crossfire_review.py discover`:
+- **Copilot (`unverified`):** auth `copilot auth status`; read-only via `copilot -p <prompt> --model <id> --available-tools=view,grep,glob --deny-tool=write` (`run` supported, smoke-test required).
+- **Cursor (`agent`, `unverified`):** auth `agent status`; models `agent models`; read-only via `agent -p --mode=ask --model <id>` (`run` supported, smoke-test required).
+- **Aider / Amp / Goose (`pasted_only`):** discovered for visibility only; not enabled in `run` because Aider writes history files into the working tree and Amp/Goose lack verified tool-disabling flags.
+
+### Automatic Discovery & Error Classification (`crossfire_review.py`)
+
+Run `python3 <skill_dir>/scripts/crossfire_review.py discover` first (pass `--extra-cli <bin>` for any unlisted CLI). It performs zero-token local auth checks in a temp directory (`claude auth status`, `codex login status`, `opencode auth list`, `copilot auth status`, `agent status`, or local config/env checks) and classifies each CLI as `ready` (Claude, Codex), `unverified` (smoke-test required), `pasted_only`, or `unauthenticated` (skipped automatically).
+
+During `run`, `.report.json` classifies failures from exit status and only the **tail (last 25 lines)** of stderr so quoted transcripts cannot trigger false skips:
+- `auth_or_subscription` → `skip_cli_for_run` (0 retries).
+- `quota_or_rate_limit` → `skip_model_and_fallback` (0 retries; step down the fallback ladder).
+- `transient_or_timeout` / `empty_output` → `retry_once` (with `SIGTERM` → 5s → `SIGKILL` process-group cleanup).
+
 ### Others
 
 Find the non-interactive flag, the model flag, a mode that forbids edits and

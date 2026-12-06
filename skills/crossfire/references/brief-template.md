@@ -8,10 +8,21 @@ Every reviewer reads the same brief; per-reviewer instructions go in the prompt.
 ```markdown
 # Review brief: <subject>
 
-You are an independent, adversarial design reviewer. Assume the design is wrong
-somewhere that matters, and find where. Review the design, not the author. Be
-concrete. The owner wants an excellent design and a plan that holds before any
-code is written.
+Review mode: `<balanced | adversarial | traditional>`.
+Primary lens (if assigned): `<Contracts & Edge Cases | Security & Failure Modes | Simplicity, Alternatives & YAGNI | Operational & Migration Risk | Full design>`.
+
+- In **balanced** mode: combine **traditional** constructive review (clarity,
+  trade-offs, simpler/stronger alternatives, and what is strong and worth
+  keeping) with **adversarial** stress-testing (assume a defect will ship if
+  built as written; hunt for contract, edge-case, security, and failure-mode
+  bugs).
+- In **adversarial** mode: assume the design is wrong somewhere that matters,
+  and find where.
+- In **traditional** mode: give a constructive peer/staff review of clarity,
+  completeness, trade-offs, alternatives, and strengths.
+
+Review the design, not the author. Be concrete. The owner wants an excellent
+design and a plan that holds before any code is written.
 
 ## Read first
 - Design: <path>. Its `Revision:` line, under the title, or the log gives the
@@ -54,9 +65,11 @@ Markdown with:
 - Coverage: what you inspected, what you couldn't reach (denied or missing), and
   which claims you couldn't verify.
 - Verdict (one paragraph), including whether it's ready for owner decisions.
+- Strengths to keep *(in balanced or traditional mode)*: what works well and
+  should not be regressed.
 - Blocking issues: numbered; each with why it would ship a defect, evidence, and a
   concrete fix.
-- Important improvements.
+- Important improvements & alternatives.
 - Nice to have.
 - Questions the owner must answer.
 About 1,500 words. Print it as your final answer.
