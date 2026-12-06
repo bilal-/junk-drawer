@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 python3 tools/build.py --check
 python3 tools/test-build.py
 tools/test-tools.sh
-python3 tools/test-backup.py
+python3 -B tools/test-strongbox.py
 python3 tools/test-crossfire.py
 python3 tools/test-night-shift.py
 python3 tools/test-unslop.py
