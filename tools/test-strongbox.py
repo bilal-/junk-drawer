@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests project-backup's scripts end to end, on throwaway workspaces.
+"""Tests strongbox's scripts end to end, on throwaway workspaces.
 
 Each case builds a small workspace, runs the scripts as a person would, and
 checks what they leave behind.
@@ -14,15 +14,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "project-backup" / "scripts"
-BACKUP = SCRIPTS / "project_backup.py"
+SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "strongbox" / "scripts"
+BACKUP = SCRIPTS / "strongbox.py"
 failures = []
 
 # The scripts' own git calls must not see a commit in progress, when the
 # pre-commit hook runs this.
 GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 GIT_ENV.update(GIT_AUTHOR_NAME="test", GIT_AUTHOR_EMAIL="test@example.com",
-               GIT_COMMITTER_NAME="test", GIT_COMMITTER_EMAIL="test@example.com")
+               GIT_COMMITTER_NAME="test", GIT_COMMITTER_EMAIL="test@example.com",
+               PYTHONDONTWRITEBYTECODE="1")
 
 
 def check(name, ok, detail=""):
@@ -185,20 +186,73 @@ finally:
 
 
 # A remote on an IPv6 address keeps a valid URL.
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(SCRIPTS))
-import project_backup  # noqa: E402
+import strongbox  # noqa: E402
 for url, want in {
     "ssh://git@[2001:db8::1]:2222/repo.git": "ssh://[2001:db8::1]:2222/repo.git",
     "https://user:pass@[2001:db8::1]/repo.git": "https://[2001:db8::1]/repo.git",
     "https://token@example.com/repo.git": "https://example.com/repo.git",
     "git@example.com:repo.git": "git@example.com:repo.git",
 }.items():
-    got = project_backup.clean_remote(url)
+    got = strongbox.clean_remote(url)
     check(f"clean_remote({url})", got == want, got)
+
+# Broadened discovery + seal & verify-encrypted round-trip (openssl via 0600 FD).
+work = Path(tempfile.mkdtemp(prefix="junk-drawer-strongbox."))
+try:
+    proj = work / "ws" / "infra"
+    proj.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(proj)], check=True, env=GIT_ENV)
+    (proj / "README.md").write_text("# infra\n")
+    (proj / ".env.tracked").write_text("PUBLIC=1\n")
+    (proj / "wrangler.toml").write_text('name = "demo"\n')
+    subprocess.run(["git", "-C", str(proj), "add", "README.md", ".env.tracked", "wrangler.toml"], check=True, env=GIT_ENV)
+    subprocess.run(["git", "-C", str(proj), "commit", "-qm", "init"], check=True, env=GIT_ENV)
+    # Untracked local secrets across stacks
+    (proj / "terraform.tfvars").write_text('api_key = "secret"\n')
+    (proj / "local.properties").write_text("sdk.dir=/tmp/sdk\n")
+    (proj / ".npmrc").write_text("//registry.npmjs.org/:_authToken=secret\n")
+    (proj / ".mcp.json").write_text('{"mcpServers":{}}\n')
+
+    inv_file = work / "inv.json"
+    run(BACKUP, "inventory", "--root", work / "ws", "--output", inv_file)
+    inv_data = json.loads(inv_file.read_text())
+    infra = next(p for p in inv_data["projects"] if p["id"] == "infra")
+    cand_paths = {c["path"] for c in infra["local_recovery_candidates"]}
+    check("inventory catches terraform.tfvars", "terraform.tfvars" in cand_paths, str(cand_paths))
+    check("inventory catches local.properties", "local.properties" in cand_paths, str(cand_paths))
+    check("inventory catches .npmrc", ".npmrc" in cand_paths, str(cand_paths))
+    check("inventory catches .mcp.json", ".mcp.json" in cand_paths, str(cand_paths))
+    check("inventory excludes git-tracked .env.tracked", ".env.tracked" not in cand_paths, str(cand_paths))
+    check("inventory detects Cloudflare remote secret source", any("Cloudflare" in s for s in infra["remote_secret_sources"]), str(infra["remote_secret_sources"]))
+
+    prof = work / "profile.json"
+    prof.write_text(json.dumps({"schema_version": 1, "roots": [str(work / "ws")], "projects": {}}))
+    pkg = work / "pkg"
+    run(BACKUP, "build", "--profile", prof, "--destination", pkg)
+
+    if shutil.which("openssl"):
+        # World-readable passphrase file must be rejected
+        bad_pass = work / "bad.pass"
+        bad_pass.write_text("test-passphrase-123\n")
+        os.chmod(bad_pass, 0o644)
+        arc = work / "strongbox.tar.gz.enc"
+        r_bad = subprocess.run([sys.executable, str(BACKUP), "seal", "--destination", str(pkg), "--output", str(arc), "--method", "openssl", "--passphrase-file", str(bad_pass)], capture_output=True, text=True, env=GIT_ENV)
+        check("seal rejects 0644 passphrase file", r_bad.returncode != 0, r_bad.stdout + r_bad.stderr)
+
+        os.chmod(bad_pass, 0o600)
+        run(BACKUP, "seal", "--destination", pkg, "--output", arc, "--method", "openssl", "--passphrase-file", bad_pass, "--remove-plaintext")
+        check("seal created encrypted archive", arc.is_file() and arc.stat().st_size > 0)
+        check("seal wrote .sha256 sidecar", (work / "strongbox.tar.gz.enc.sha256").is_file())
+        check("seal removed plaintext after verification", not pkg.exists())
+        run(BACKUP, "verify-encrypted", "--archive", arc, "--method", "openssl", "--passphrase-file", bad_pass, "--deep")
+finally:
+    shutil.rmtree(work)
 
 
 for failure in failures:
     print(f"FAIL: {failure}")
 if failures:
     sys.exit(1)
-print("test-backup: ok")
+print("test-strongbox: ok")

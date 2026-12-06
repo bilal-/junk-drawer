@@ -80,26 +80,27 @@
       ]
     },
     {
-      "name": "project-backup",
-      "description": "Backs up what Git cannot give back: signing keys, credentials, private config, and local data. Builds a dated, owner-only folder with restore notes and checksums, to keep wherever you like or carry to a new laptop.",
-      "version": "1.1.0",
+      "name": "strongbox",
+      "description": "Backs up and encrypts what Git cannot give back: signing keys, API credentials, private config, Apple signing cues, and local state. Discovers secrets across stacks without leaking values, builds a checksummed owner-only folder, and seals it with age, gpg, or openssl.",
+      "version": "1.0.0",
       "author": {
         "name": "Bilal",
         "url": "https://github.com/bilal-"
       },
-      "homepage": "https://github.com/bilal-/junk-drawer/tree/main/skills/project-backup",
+      "homepage": "https://github.com/bilal-/junk-drawer/tree/main/skills/strongbox",
       "category": "developer-tools",
       "keywords": [
         "backup",
+        "secrets",
+        "encryption",
         "credentials",
         "signing-keys",
-        "migration",
         "recovery"
       ],
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/project-backup"
+        "./skills/strongbox"
       ]
     },
     {
@@ -139,7 +140,7 @@
         "./skills/crossfire",
         "./skills/docsmith",
         "./skills/night-shift",
-        "./skills/project-backup",
+        "./skills/strongbox",
         "./skills/unslop"
       ]
     }

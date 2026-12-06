@@ -1,6 +1,6 @@
 # Private backup profiles
 
-Pass a JSON file to `project_backup.py build --profile`. Keep profiles outside
+Pass a JSON file to `strongbox.py build --profile`. Keep profiles outside
 public source trees with permission `0600`. Use absolute paths or `~`; update
 paths after moving laptops. Never put credential values in a profile.
 

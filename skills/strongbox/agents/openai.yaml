@@ -1,0 +1,4 @@
+interface:
+  display_name: "Strongbox"
+  short_description: "Back up and encrypt project keys, secrets, signing identities, and non-Git state"
+  default_prompt: "Use $strongbox to discover, verify, and seal my project keys and secrets into an encrypted recovery archive."

@@ -1,0 +1,15 @@
+# Strongbox Research & Grounded Rules
+
+## 1. Cross-Stack Local Secret & State Taxonomy
+- **Gitleaks default config & binary gap:** Gitleaks scans plaintext content via regex/entropy and skips binary keystores (`.jks`, `.p12`, `.pfx`), so path/extension-based backup discovery is mandatory alongside any content scanner.
+- **Local files Git cannot recover:** `.env*`, `.envrc`, `.dev.vars*`, `.npmrc`, `.pypirc`, `.netrc`, `.pgpass`, `.my.cnf`, `.htpasswd`, `local.properties`, `key.properties`, `master.key`, `credentials.yml.enc`, `credentials.toml`, `.clasprc.json`, `.mcp.json`, `.claude/settings.local.json`, `*.tfvars`, `terraform.tfstate*`, `kubeconfig`, `*.local.xcconfig`, `.p8`/`.p12`/`.pfx`/`.jks`/`.keystore`/`.mobileprovision`/`.pem`/`.key`/`.age`/`.gpg`/`.asc`, local SQLite/DuckDB databases, and `.wrangler/state/v3` (`d1`, `r2`, `kv`, `do`, `workflows`).
+- **False-positive exclusions:** `.example`, `.sample`, `.template`, `.dist`, `.schema.json`, `debug.keystore`, Git-tracked files (`git ls-files`), and rebuildable caches (`node_modules`, `.terraform`, `.next`, `target`, etc.).
+- **Apple / macOS signing boundaries:** Never dump the full macOS Login Keychain. Detect Xcode `DEVELOPMENT_TEAM` cues and run read-only `security find-identity -v -p codesigning` (names/fingerprints only) to guide targeted per-identity `.p12` export; flag portal-only Apple secrets (Sign in with Apple keys, Xcode Cloud, CloudKit) as remote-only.
+- **Remote-only secret managers:** Cloudflare (`wrangler secret list`), Vercel (`vercel env ls`), GitHub Actions (`gh secret list`), Doppler, Fly.io, and 1Password `op://` references cannot be recovered from local files alone and are reported explicitly under `remote_secret_sources`.
+
+## 2. Encrypted Archiving & Zero-Leak Crypto
+- **`age` (`c2sp.org/age`, `FiloSottile/age`):** STREAM ChaCha20-Poly1305 in 64 KiB authenticated chunks. Recipient public-key mode (`age -r age1...` or SSH public key) enables unattended AI-assisted encryption with **zero** access to the decryption secret.
+- **`gpg` (RFC 9580 / GnuPG):** `--encrypt -r` or `--symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --no-symkey-cache --batch --pinentry-mode loopback --passphrase-fd <fd>`.
+- **`openssl enc` fallback (OpenSSL 3 & macOS LibreSSL 3.3.6 empirically verified):** `-aes-256-gcm` is unsupported/broken in `openssl enc` on both OpenSSL 3 and macOS LibreSSL. Cross-platform compatible fallback pins `-aes-256-cbc -pbkdf2 -iter 600000 -salt -md sha256 -pass fd:<fd>` (OWASP 600k PBKDF2-HMAC-SHA256) paired with an external `.sha256` sidecar.
+- **Forbidden `zip -e` (ZipCrypto):** Broken since Biham & Kocher (1994) via known-plaintext attacks (`kimci86/bkcrack`) regardless of password length.
+- **Zero-leak mechanics:** `os.umask(0o077)`, top-down symlink checks in `Package.target()`, `os.open(..., 0o600)` atomic writes, streaming `tarfile` → encryptor pipe (zero plaintext `.tar.gz` on disk), FD-only passphrase passing (never CLI `argv`), and verify-before-delete on `--remove-plaintext`.
