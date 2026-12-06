@@ -661,3 +661,87 @@ contradictions. Its scenarios retained pending units across scheduling batches,
 kept targeted boundaries narrow, and preserved review/validation debt alongside
 carried source evidence; none of those simulated dispositions establishes actual
 source inspection or test results.
+
+## v2.0 Rework: Deterministic X-Ray, Self-Cleaning State, and Stack-Agnostic Architecture (2026)
+
+### Field failure: 638 MB uncleaned `.git/night-shift` state (strong, local observation)
+- A production `night-shift` run on `sous` left **638 MB** inside `.git/night-shift`
+  (old `runs/` containing a copied Go source tree and archived builds) plus two
+  merged worktrees and their branches.
+- Root cause: v1.5.1's `recurring-upkeep.md` forbade pruning prior run records
+  and neither `SKILL.md` nor any reference instructed removing merged worktrees,
+  pruning merged `night-shift/*` branches, or keeping state text-only.
+- Fix in v2.0: `scripts/state.py` enforces text-only state with a 5 MB warning,
+  persists long-term decisions/awaiting-integration/coverage/architecture maps
+  in `ledger.json`, prunes per-run text summaries beyond the last 3 runs,
+  imports legacy v1 `runs/` before pruning, and safely prunes only owned,
+  clean, unlocked worktrees and strictly ancestor merged branches (`git branch -d`,
+  never `-D` or `--force`), while reporting squash/rebase-merged branches as
+  manual cleanup candidates.
+
+### Context bloat, instruction dilution, and multi-agent topology
+- **IFScale** (Distyl AI, Jul 2025, `arXiv:2507.11538`, *strong*): across 20
+  frontier models, accuracy drops to ~68% at 500 simultaneous instructions with
+  primacy bias. v1.5.1 had grown to 1,597 lines / 103.3 KB across 9 files
+  (72.3 KB loaded before reading `refactoring.md` or source code).
+- **Context Rot** (Chroma, Jul 2025, *strong*): performance degrades continuously
+  well before nominal context limits.
+- **Scaling Agent Systems** (2025/2026, *moderate*): unverified multi-agent
+  topologies amplify errors up to 17.2× vs. ~4.4× with centralized verification;
+  parallel fan-out helps decomposable discovery (+80%+) but degrades sequential
+  reasoning (39%–70%) and deep coordinator chains suffer semantic attenuation.
+- **Decision:** slim `SKILL.md` to ~230 lines (<3,500 tokens), offload
+  deterministic bookkeeping/recon/integrity checks to 3 zero-dependency stdlib
+  Python scripts (`xray.py`, `state.py`, `diff_check.py`), and use flat
+  `area × lens` scouts by default with at most 1 coordinator level only when a
+  large area exceeds one scout's context.
+
+### AI-velocity tech debt, contract risk, and deterministic blueprints
+- **GitClear 2025/2026** (211M changed lines, *moderate*): copy/pasted lines
+  exceeded moved (refactored) lines for the first time (<10% moved vs. ~25% in
+  2021; 8×–10× code clones; rising short-term churn; "write-only" codebases).
+- **LLM Refactoring Ripple Study** (`arXiv:2610.24790`, Oct 2026, *strong*):
+  across 1,455 candidates in 15 Java repos, 93.8% carried high contract/dependency
+  risk, 19.9% showed false behavioral-equivalence indicators, and 7.3% broke
+  downstream callers.
+- **RefactorBench** (`arXiv:2503.07832`, Mar 2025, *strong*): baseline agents
+  solved 22% of multi-file refactorings vs. 87% humans; explicit project-state
+  tracking lifted success by +43.9%.
+- **Industry practitioner patterns** (*weak* — vendor engineering blogs, used
+  for workflow design alongside stronger empirical evidence above): OpenAI
+  *Harness Engineering* (Feb 2026: continuous "garbage collection", mechanical
+  "golden principles", doc-gardening, small reviewable PRs), Stripe *Minions*
+  (2026: deterministic + agentic "Blueprints"), Uber *AutoClean* (deterministic
+  codemods + scoped permissions), Fowler & Böckeler (2026: Guides-and-Sensors,
+  token-cost ROI of decomposing bloated files).
+
+### Stack-agnostic behavioral analysis & design-system safety
+- **Behavioral Code Analysis** (Adam Tornhill, *Your Code as a Crime Scene*
+  2nd ed. 2024 / *Software Design X-Rays*, *moderate*): git churn ×
+  within-language indentation-depth complexity percentiles and temporal
+  coupling (excluding bulk commits >20 files, `.git-blame-ignore-revs`, and
+  `Night-Shift-Refactor: true` commits) provide language-agnostic search leads
+  for ordering inspection without shrinking scope.
+- **Connascence** (Page-Jones / Weirich) and **Deep Modules** (Ousterhout)
+  provide universal coupling and boundary heuristics across all stacks.
+- **Design-system exact-value invariant:** only exact-value token replacements
+  count as behavior-preserving structural commits; near-matches are design
+  decisions proposed in the report rather than silently applied.
+
+### Adversarial design review (Claude Opus, Dec 2026)
+An independent read-only review of the v2.0 proposal caught and resolved:
+- Preserving whole-scope `area × lens` coverage and commit+rules-hash tracking
+  in `ledger.json` (hotspots order discovery, never shrink it).
+- Restoring checkout-ownership ordering, all 4 modes (`{whole-repo, change-target} × {audit, improve}`),
+  and a compact scout contract in `SKILL.md`.
+- Making `state.py init` strictly dry-run, adding exclusive locking + atomic
+  writes, importing v1 `runs/` before pruning, and adding an unmerged-backlog
+  audit-only gate (default ≥3 unmerged `night-shift/*` branches).
+- Requiring the independent reviewer to rerun `diff_check.py` on `base..HEAD`,
+  using rename-aware (`-M`) whole-diff assertion counts, and checking boundary
+  files (manifests, CI, schemas, lint configs).
+- Keeping lazy per-stack preservation files (0 token cost when unused) and
+  expanding them to Rust, Java/Kotlin JVM, C#/.NET, Ruby/Rails, Python web,
+  Vue/Svelte/Angular, Flutter/Dart, and API/IaC.
+- Adding the doc-gardening policy guardrail: never edit rules/policy in
+  `AGENTS.md` or `CLAUDE.md`.

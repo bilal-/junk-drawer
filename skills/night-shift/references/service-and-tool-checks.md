@@ -115,3 +115,51 @@ These questions apply only to code and contracts touched by the finding.
 - Validate against disposable databases, buckets, queues, and identities.
   Required checks still gate the change; missing live-service evidence is a
   limitation, not permission for migrations, deliveries, or remote mutations.
+
+## Python web backends and services
+
+- Preserve sync vs. `async` execution boundaries (do not call blocking I/O on
+  an ASGI event loop), Pydantic/dataclass validation and coercion rules,
+  ORM session/transaction scoping, and middleware/signal ordering.
+- Check dynamic imports, Django `INSTALLED_APPS`/URLconf/migrations, and
+  FastAPI dependency-injection signatures before renaming or moving symbols.
+  Validate with the project's test runner, type checker (`mypy`/`pyright`), and
+  linter (`ruff`/`flake8`).
+
+## Rust crates and services
+
+- Preserve public `pub` API items, trait implementations, `Send`/`Sync` bounds,
+  error types (`thiserror`/`anyhow` contracts), `#[serde(...)]` wire formats,
+  feature-flag combinations (`--all-features` / `--no-default-features`), and
+  `unsafe` invariants.
+- Validate with `cargo test`, `cargo clippy`, and `cargo check --all-targets`.
+
+## Java and Kotlin JVM services
+
+- Preserve reflection/DI wiring (Spring `@Component`/`@Configuration`/beans,
+  Jackson serialization field names, JPA entity proxies, `@Transactional`
+  proxy boundaries — self-invocation bypasses Spring proxies).
+- Preserve binary/source compatibility for shared modules, Kotlin nullability
+  and coroutine cancellation/dispatcher semantics. Validate with the project's
+  Gradle or Maven test and verification tasks.
+
+## C# and .NET services
+
+- Preserve DI service lifetimes (`Singleton` vs. `Scoped` vs. `Transient` —
+  never capture a `Scoped` service in a `Singleton`), `async`/`await`
+  `CancellationToken` propagation, `System.Text.Json`/EF Core mappings, and
+  nullable reference contracts. Validate with `dotnet build` and `dotnet test`.
+
+## Ruby and Rails apps
+
+- Preserve ActiveRecord callbacks, scopes, association preloading (watch for
+  N+1 queries), Zeitwerk autoloading paths (file path must match constant
+  name), and strong-parameter/serializer contracts. Validate with `bundle exec`
+  test and linter commands.
+
+## API contracts and infrastructure as code
+
+- Treat `.proto`, GraphQL schemas, OpenAPI specs, and Terraform/Helm/K8s
+  manifests as public contracts. Never alter field numbers, wire names, or
+  stateful resource addresses as incidental cleanup; run schema/plan validators
+  (`buf`, `terraform validate`, `helm lint`) when installed, never `apply`.
