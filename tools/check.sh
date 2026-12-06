@@ -10,6 +10,7 @@ python3 tools/test-backup.py
 python3 tools/test-crossfire.py
 python3 tools/test-night-shift.py
 python3 tools/test-unslop.py
+python3 tools/test-docsmith.py
 tools/test-bump.sh
 if command -v shellcheck >/dev/null 2>&1; then
   shellcheck -s sh install.sh tools/*.sh
