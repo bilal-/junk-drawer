@@ -15,9 +15,17 @@ If the user only pastes plain text with no file and no format to build, there is
 * Use a pptx, docx, or xlsx skill or library if you have one to read and edit the file. For Markdown, edit the text directly. For a hosted wiki, work through its editor or API if you have access; otherwise return the revised page source and say where it goes.
 * Look at the result. Render slides or pages to images (or a PDF), or preview Markdown as it will render, and view them before and after your changes.
 * Keep all content and numbers exactly as they are. Never change a value to make something look better.
-* Do not rewrite the writer's wording. If the text needs work, suggest unslop. Any text you add yourself (labels, alt text, notes, captions) uses simple words and no dashes.
+* Do not rewrite the writer's wording. If the text needs work, suggest unslop. Any text you add yourself (labels, alt text, notes, captions) uses simple words and no em-dashes.
 * PDFs cannot be edited cleanly. For a PDF, review and flag only.
 * Follow the design source (below). Never invent a brand.
+
+## Mechanical helper (optional, run when local Python is available)
+
+For local files, `scripts/doc_check.py` (Python 3.9+ stdlib, read-only) catches defects you cannot reliably eyeball. Skip it for hosted wikis or Google Docs with no local file:
+
+* **Audit before and after:** `python3 <skill_dir>/scripts/doc_check.py audit <file>` inspects `.xlsx`/`.xlsm`/`.xltx`, `.pptx`/`.potx`, `.docx`/`.dotx`, `.md`, and `.pdf` (reporting `fix-candidate`, `flag`, `info`, or honest `unknown` for uncached formulas, inherited font sizes, or missing `pdfinfo`).
+* **Exact WCAG 2.2 contrast:** `python3 <skill_dir>/scripts/doc_check.py contrast <fg> <bg>` computes truncated sRGB ratios (4.499 prints as 4.49 and fails 4.5:1). It checks explicit color pairs only—not theme tints or text over images.
+* **Visual render:** `python3 <skill_dir>/scripts/doc_check.py render <file> --outdir <tmp>` runs isolated headless LibreOffice + `pdftoppm` to produce per-page PNGs (exit code `3` if a renderer tool is missing).
 
 ## Review or build
 
@@ -104,42 +112,15 @@ Flag: calculation logic that needs reorganizing, a sheet that needs rebuilding, 
 
 ## Checks by file type
 
-Run the short list for the file's type. Read the matching reference file (in `references/` beside this file) when you build that type, when the file is long or high stakes, or when a check below needs more detail. Read `references/charts-and-tables.md` whenever the file has a chart or a data table, and `references/design-sources.md` when a design source is unclear or conflicts with another.
+Always read the matching reference file in `references/` for the file's type, read [charts and tables](references/charts-and-tables.md) whenever the file contains a chart or data table, and read [design sources](references/design-sources.md) whenever a design source is unclear or conflicts with another:
 
-### Slides (`references/slides.md`)
-
-* Decide first: presented (someone speaks over it) or read (sent to be read alone). Presented slides carry one idea and little text, with detail in the speaker notes. Read decks may be dense but still one idea per slide, in full sentences.
-* Read only the titles in order. They should tell the argument and reach the conclusion. Flag topic titles ("Market overview") where a statement of the point belongs; the wording goes to unslop.
-* Every slide has a unique title (it may sit off the slide if hidden), and the body supports that title.
-* Projected body text at least 24 pt. Alt text on meaningful images, decorative ones marked decorative. Reading order set.
-
-### Documents (`references/documents.md`)
-
-* The main point or request comes first: in the first paragraph, or in an executive summary that stands alone.
-* Headings are real heading styles, informative, with no skipped levels and one title. At most three levels in most documents.
-* Body 10 to 12 pt in print, line spacing about 120 to 145 percent, lines about 45 to 90 characters.
-* Tables have a marked header row that repeats across pages and no merged cells. Images have alt text. Document title and language are set. A PDF export is tagged.
-
-### Spreadsheets (`references/spreadsheets.md`)
-
-* Inputs, calculations, and outputs are separated, with a cover sheet that says what the workbook is for and explains the colour key.
-* Nothing is hidden without a reason. No merged cells in data. Sheet names mean something.
-* Freeze panes on headers. Numbers right aligned with consistent decimals and one style for negatives.
-* Raw data tables are one rectangle with one header row, one value per cell, ISO dates, and no colour used as data.
-
-### Markdown and READMEs (`references/markdown.md`)
-
-* Follow the repo's lint and format config. Otherwise: one H1 on the first line, heading levels step by one, unique headings, a language on every code fence, alt text on every image, no bare URLs, relative links inside the repo.
-* A README opens with the name and one line on what it is, then install and usage, then links out for depth. Code in it runs as written.
-* One page, one job: a tutorial, a how-to guide, reference, or explanation. Flag a page that mixes them.
-* Never reflow untouched paragraphs; it buries the real change in the diff.
-
-### Wikis and knowledge bases (`references/wikis.md`)
-
-* The title uses the words a reader would search for. The first lines say what the page is for and who it is for.
-* The page shows an owner and a last reviewed date. Flag pages with neither, or that look stale.
-* Link to the single source of truth instead of copying it. Flag duplicates and name the page that should win.
-* Recurring page types (how-to, troubleshooting, decision, meeting notes) follow the space's template if it has one.
+| File type | Reference to load |
+| --- | --- |
+| Slide decks (`.pptx`, `.potx`, Google Slides) | [slides.md](references/slides.md) |
+| Formatted documents (`.docx`, `.dotx`, Google Docs, `.pdf`) | [documents.md](references/documents.md) |
+| Spreadsheets (`.xlsx`, `.xlsm`, `.xltx`, Google Sheets) | [spreadsheets.md](references/spreadsheets.md) |
+| Markdown and READMEs (`.md`) | [markdown.md](references/markdown.md) |
+| Wikis and knowledge bases | [wikis.md](references/wikis.md) |
 
 ## Delivering
 

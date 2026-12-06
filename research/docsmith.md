@@ -348,3 +348,11 @@ Not found: a primary source for "docs or it didn't happen", a Write the Docs pag
 5. Docsmith's defaults.
 
 When reviewing an existing file against a higher source, small deviations (an off palette colour on one chart) are fixes; restyling the whole file is a flag unless the user asked for it.
+
+## v1.1 Upgrade: Mechanical OOXML/Markdown/PDF Auditor, WCAG Contrast & Visual Render Helper (2026)
+
+### Grounding for `scripts/doc_check.py`
+- **OOXML specification (Std):** ECMA-376 / ISO/IEC 29500 — `.xlsx` sheet resolution via `xl/workbook.xml` + `xl/_rels/workbook.xml.rels`, cached error cells (`t="e"`), uncached formulas (`<f>` without `<v>`), volatile functions (`_xlfn.` prefix stripped), hidden sheets (`state="hidden"|"veryHidden"`) and `;;;` number format; `.pptx` slide order via `ppt/presentation.xml` `<p:sldIdLst>`, `sz` in centipoints, `<adec:decorative val="1"/>` exemption; `.docx` heading `outlineLvl` following `styles.xml` `basedOn` chains, `<w:tblHeader/>`, tracked changes (`w:ins`/`w:del`/`w:moveFrom`/`w:moveTo`/`w:rPrChange`), and `commentsExtended.xml` `w15:done` joined on each comment's last paragraph `w14:paraId`.
+- **Accessibility & tokens (Std):** WCAG 2.2 AA (4.5:1 normal text, 3.0:1 large text & graphical objects, truncated—never rounded up—so 4.499 fails); PDF/UA-2 (ISO 14289-2:2024; inspected via `pdfinfo` when available and reported `unknown` otherwise, because compressed `/ObjStm` `/FlateDecode` streams defeat naive byte-grepping); W3C DTCG `2025.10` and Mermaid `accTitle`/`accDescr`.
+- **Visual verification & failure modes (Emp/Prac):** *SpreadsheetBench*, *PPTAgent*, *OfficeBench*, Ray Panko / EuSpRIG, and Anthropic's headless LibreOffice + `pdftoppm` rendering pattern (`-env:UserInstallation` percent-encoded temp URI cleaned in `finally`, `start_new_session` + `killpg` timeout, distinct exit code `3` when renderer tools are absent).
+- **Claude Opus design review (2026-12-06):** Preserved all v1.0 `SKILL.md` safeguards (Build mode, "Never override", design-source conflicts, PDF review-only, Checks 1–4, delivery contract, optional script usage for hosted docs), added zip-bomb size cap (25 MB/part), honest `unknown` reporting, and trimmed only the duplicated per-type checklists in `SKILL.md`.

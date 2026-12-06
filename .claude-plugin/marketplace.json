@@ -32,8 +32,8 @@
     },
     {
       "name": "docsmith",
-      "description": "Reviews or builds decks, spreadsheets, documents, Markdown, and wiki pages: structure, layout, accessibility, editability, formulas, and charts. Follows your DESIGN.md, brand, or template. Fixes the small things, flags the big ones.",
-      "version": "1.0.0",
+      "description": "Reviews or builds decks, spreadsheets, documents, Markdown, and wiki pages: structure, layout, accessibility, editability, formulas, and charts, backed by a zero-dependency OOXML/Markdown/PDF auditor, WCAG 2.2 contrast calculator, and visual renderer. Follows your DESIGN.md, brand, or template.",
+      "version": "1.1.0",
       "author": {
         "name": "Bilal",
         "url": "https://github.com/bilal-"
