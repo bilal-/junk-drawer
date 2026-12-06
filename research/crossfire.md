@@ -257,3 +257,64 @@ revisions.
 - This run reviewed uncommitted files in place in the owner's own repository, as a
   logged exception.
 
+## v1.1 Upgrade: Auto-Discovery, Error Classification, Balanced Mode & Hybrid Topology (2026)
+
+- **Discovery before roster negotiation (local field failure, strong):** In the
+  2026-10-23 Mac test above, 3 of 7 installed CLIs failed at smoke test (Qwen
+  no auth, Pi no API key, Gemini ineligible). Adding `crossfire_review.py discover`
+  runs zero-token local auth checks (`claude auth status`, `codex login status`,
+  `opencode auth list`, `copilot auth status`, `agent status`, plus local
+  config/env checks) and programmatic model listing across 12 CLIs *before*
+  proposing a roster, automatically skipping unauthenticated CLIs.
+- **3-tier error classification & fallback ladder (practitioner + gateway patterns):**
+  Exhausted quota (`429`, `insufficient_quota`, `RESOURCE_EXHAUSTED`, `weekly limit`)
+  and auth failures (`401`, `not logged in`) must never waste retries or stall a
+  run. `crossfire_review.py run` classifies failures into `auth_or_subscription`
+  (0 retries, skip CLI for the entire run), `quota_or_rate_limit` (0 retries,
+  skip model and promote next step on the fallback ladder—within-family tier
+  downgrade first to preserve family diversity), and `transient_or_timeout`
+  (retry once, with `SIGTERM` → `SIGKILL` escalation).
+- **Multi-model review science (strong/moderate):**
+  - *Self-preference & panel diversity:* Panickssery et al. (NeurIPS 2024)
+    causal self-recognition/self-preference link; Huang et al. (ICLR 2024,
+    `arXiv:2310.01798`) intrinsic self-correction failure; Verga et al. (Cohere
+    2024, `arXiv:2404.18796`) Panel of LLM Evaluators (PoLL) > single judge.
+  - *Anchoring & bandwagoning:* Anchoring Bias in LLM-as-a-Judge (`arXiv:2608.25869`),
+    CALM (ICLR, `arXiv:2410.02736`), sycophancy & disagreement collapse
+    (`arXiv:2509.23055`, `arXiv:2511.07784`), and Choi, Zhu & Li (NeurIPS,
+    independent ensembling drives most debate gain) motivate **Hybrid** as the
+    default topology: Round 1 parallel-blind across diverse families → single
+    synthesis → Round 2 verification.
+  - *Rubric lenses over personas:* Zheng et al. (EMNLP) and UPenn (Dec 2025)
+    show theatrical role personas don't improve objective accuracy, while
+    orthogonal failure-mode/quality checklists do.
+  - *Balanced + Traditional + Adversarial modes:* Added `balanced` (default),
+    `adversarial`, and `traditional` modes so Crossfire works equally well for
+    constructive RFC/spec reviews and red-team stress-testing. Note: `hybrid`
+    as the default topology is a literature-backed judgement call (parallel
+    round 1 was not previously measured in our own runs); `sequential` remains
+    available.
+
+### Dogfooding & Claude Opus (`claude-opus-5-5`) self-review (2026-12-06)
+Running `crossfire_review.py` on its own v1.1.0 diff caught real production issues:
+- **Live `discover` + fallback validation:** `discover` found 7 CLIs on macOS
+  and skipped `pi` and `qwen` as `unauthenticated`. Live `codex` (`gpt-6.2-sol`)
+  hit ChatGPT usage limit and was classified in 3s as `quota_or_rate_limit` →
+  `skip_model_and_fallback` (0 retries). Live `gemini` fallback hit
+  `Error authenticating: IneligibleTierError (UNSUPPORTED_CLIENT)`, which we
+  added to `AUTH_ERROR_RE`.
+- **Claude Opus review findings folded into v1.1.0:**
+  - Removed `amp`, `goose`, and `aider` from `run` (classified `pasted_only` in
+    `discover`) so no adapter runs with full tools or dirties the worktree.
+  - Split `discover` status into `ready` (verified isolated: Claude, Codex),
+    `unverified` (authenticated, smoke-test required), `pasted_only`, and
+    `unauthenticated`; removed hardcoded `default_models` fallbacks.
+  - Restricted `classify_error` to the **last 25 lines of stderr** so quoted
+    file transcripts mentioning `429`/`401` cannot trigger false skips, and added
+    `empty_output` classification.
+  - Made `--add-dir` and `--effort` fail fast on CLIs that don't support them,
+    and recorded `effort_applied` + redacted argv in `.report.json`.
+  - Hardened `brief_paths` to ignore `scheme://` URLs, join wrapped markdown
+    lines (caught live on our own `Don't read\n  /logs` brief), support
+    `--forbidden-root`, and resolve `../` against `--cwd`.
+
